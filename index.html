@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Veyzor — Видеоучёт на ваших камерах</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #F1F5F9;
+            --card-bg: #FFFFFF;
+            --card-border: #E2E8F0;
+            --text-main: #1E293B;
+            --text-muted: #64748B;
+            --accent: #0891B2;
+            --accent-hover: #06B6D4;
+            --logo-icon-bg: #0891B2;
+            --logo-icon-fill: #FFFFFF;
+            --img-bg: #E2E8F0;
+            --img-border: #CBD5E1;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; transition: background-color 0.3s, color 0.3s, border-color 0.3s; }
+        body, html { height: 100%; overflow: hidden; font-family: 'Inter', sans-serif; background-color: var(--bg-color); color: var(--text-main); }
+        
+        .slide-container { position: relative; width: 100vw; height: 100vh; display: flex; transition: transform 0.5s ease-in-out; }
+        .slide { min-width: 100vw; height: 100vh; padding: 60px 80px; display: flex; flex-direction: column; justify-content: center; position: relative; }
+        
+        h1 { font-size: 4rem; font-weight: 800; line-height: 1.1; margin-bottom: 20px; letter-spacing: -1px; color: var(--text-main); }
+        h2 { font-size: 2.5rem; font-weight: 600; margin-bottom: 40px; color: var(--accent); }
+        h3 { font-size: 1.5rem; font-weight: 600; margin-bottom: 10px; color: var(--text-main); }
+        p { font-size: 1.2rem; line-height: 1.5; color: var(--text-muted); margin-bottom: 15px; }
+        .accent { color: var(--accent); }
+        
+        .logo-text { font-size: 1.5rem; font-weight: 600; display: flex; align-items: center; gap: 10px; position: absolute; top: 40px; right: 40px; z-index: 10; color: var(--text-main); }
+        .logo-icon { width: 32px; height: 32px; background-color: var(--logo-icon-bg); border-radius: 8px; display: flex; align-items: center; justify-content: center; }
+        .logo-icon svg { width: 20px; height: 20px; fill: var(--logo-icon-fill); }
+        .slide-number { position: absolute; bottom: 40px; right: 40px; font-size: 1rem; color: var(--text-muted); }
+        
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: center; }
+        .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+        .card { background-color: var(--card-bg); border: 1px solid var(--card-border); border-radius: 16px; padding: 30px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05); }
+        .card h3 { color: var(--text-main); font-size: 1.2rem; margin-bottom: 10px; }
+        .card p { font-size: 1rem; margin-bottom: 0; color: var(--text-muted); }
+        
+        .img-placeholder { width: 100%; height: 100%; min-height: 300px; background-color: var(--img-bg); border: 2px dashed var(--img-border); border-radius: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; position: relative; }
+        .img-placeholder img { width: 100%; height: 100%; object-fit: cover; position: absolute; top: 0; left: 0; opacity: 0.95; transition: opacity 0.3s; }
+        .img-placeholder img:hover { opacity: 1; }
+        .img-label { position: absolute; bottom: 15px; left: 15px; background: rgba(0, 0, 0, 0.75); padding: 5px 15px; border-radius: 20px; font-size: 0.9rem; color: #fff; z-index: 2; backdrop-filter: blur(5px); border: 1px solid rgba(255,255,255,0.1); }
+        
+        .nav-btn { position: absolute; top: 50%; transform: translateY(-50%); background: var(--card-bg); border: 1px solid var(--card-border); color: var(--text-main); padding: 20px; cursor: pointer; border-radius: 50%; font-size: 24px; transition: all 0.3s; z-index: 100; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .nav-btn:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
+        .nav-prev { left: 20px; }
+        .nav-next { right: 20px; }
+
+        .title-slide { justify-content: center; align-items: flex-start; }
+        .title-slide h1 { font-size: 5rem; max-width: 900px; }
+        .title-slide .logo-big { margin-bottom: 40px; display: flex; align-items: center; gap: 15px; }
+        .title-slide .logo-big .logo-icon { width: 64px; height: 64px; border-radius: 16px; }
+        .title-slide .logo-big .logo-icon svg { width: 40px; height: 40px; }
+        .title-slide .logo-big span { font-size: 2.5rem; font-weight: 800; color: var(--text-main); }
+        
+        .process-step { display: flex; gap: 20px; align-items: flex-start; margin-bottom: 20px; }
+        .process-num { font-size: 2rem; font-weight: 800; color: var(--accent); opacity: 0.5; line-height: 1; }
+        
+        .contact-box { background: var(--card-bg); border: 1px solid var(--accent); border-radius: 16px; padding: 40px; margin-top: 30px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05); }
+        .contact-box h3 { color: var(--accent); }
+        .contact-box p { color: var(--text-main); }
+    </style>
+</head>
+<body>
+
+    <button class="nav-btn nav-prev" onclick="moveSlide(-1)">&#10094;</button>
+    <button class="nav-btn nav-next" onclick="moveSlide(1)">&#10095;</button>
+
+    <div class="slide-container" id="slider">
+        
+        <!-- Слайд 1 -->
+        <div class="slide title-slide">
+            <div class="logo-big">
+                <div class="logo-icon"><svg viewBox="0 0 24 24"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg></div>
+                <span>Veyzor</span>
+            </div>
+            <h1>Видеоучёт на ваших камерах</h1>
+            <p style="font-size: 1.5rem; max-width: 700px;">Превращаем видео в учёт: загрузка, простои, нарушения, поголовье. Без замены оборудования.</p>
+            <p style="margin-top: 40px; font-size: 1rem;">veyzor.ru</p>
+        </div>
+
+        <!-- Слайд 2 -->
+        <div class="slide">
+            <div class="logo-text"><div class="logo-icon"><svg viewBox="0 0 24 24"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg></div><span>Vision</span></div>
+            <div class="grid-2">
+                <div>
+                    <h2>Что теряет предприятие без видеоаналитики</h2>
+                    <ul style="list-style: none; padding-left: 0;">
+                        <li style="margin-bottom: 15px; padding-left: 25px; position: relative;"><span style="position: absolute; left: 0; color: var(--accent);">•</span> Простои техники фиксируются «на глаз».</li>
+                        <li style="margin-bottom: 15px; padding-left: 25px; position: relative;"><span style="position: absolute; left: 0; color: var(--accent);">•</span> Спорные ситуации держатся на словах, а не на фактах.</li>
+                        <li style="margin-bottom: 15px; padding-left: 25px; position: relative;"><span style="position: absolute; left: 0; color: var(--accent);">•</span> Часы записей пересматривают вручную.</li>
+                        <li style="margin-bottom: 15px; padding-left: 25px; position: relative;"><span style="position: absolute; left: 0; color: var(--accent);">•</span> Вандализм в лифтах и кражи в магазинах замечают постфактум.</li>
+                    </ul>
+                </div>
+                <div class="img-placeholder">
+                    <img src="operator.jpg" alt="Оператор">
+                    <span class="img-label">Ручной контроль уходит в прошлое</span>
+                </div>
+            </div>
+            <div class="slide-number">2 / 13</div>
+        </div>
+
+        <!-- Слайд 3 -->
+        <div class="slide">
+            <div class="logo-text"><div class="logo-icon"><svg viewBox="0 0 24 24"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg></div><span>Vision</span></div>
+            <h2>Видео на входе — цифры и сигналы на выходе</h2>
+            <div class="grid-3">
+                <div class="card"><h3>1. Видит</h3><p>Подключается к камерам. Менять оборудование не нужно.</p></div>
+                <div class="card"><h3>2. Узнаёт</h3><p>Находит машины, людей, животных, каски.</p></div>
+                <div class="card"><h3>3. Отдаёт результат</h3><p>Сигнал в Telegram или на почту.</p></div>
+            </div>
+            <div class="img-placeholder" style="margin-top: 40px; height: 250px;">
+                <img src="ceh.jpg" alt="Цех">
+                <span class="img-label">Пример распознавания на производстве</span>
+            </div>
+            <div class="slide-number">3 / 13</div>
+        </div>
+
+        <!-- Слайд 4 -->
+        <div class="slide">
+            <div class="logo-text"><div class="logo-icon"><svg viewBox="0 0 24 24"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg></div><span>Vision</span></div>
+            <h2>Почему Veyzor</h2>
+            <div class="grid-3">
+                <div class="card"><h3>Без замены камер</h3><p>Подключаемся к установленному оборудованию.</p></div>
+                <div class="card"><h3>Под ваши процессы</h3><p>Считаем то, что важно вашему бизнесу.</p></div>
+                <div class="card"><h3>Проверка на ваших кадрах</h3><p>Точность на реальном видео.</p></div>
+                <div class="card"><h3>Локальная обработка</h3><p>Наружу уходят только цифры.</p></div>
+                <div class="card"><h3>Прозрачные правила</h3><p>Чек-лист вы утверждаете до запуска.</p></div>
+                <div class="card"><h3>Масштабирование</h3><p>Новые сценарии обходятся дешевле.</p></div>
+            </div>
+            <div class="slide-number">4 / 13</div>
+        </div>
+
+        <!-- Слайд 5 -->
+        <div class="slide">
+            <div class="logo-text"><div class="logo-icon"><svg viewBox="0 0 24 24"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg></div><span>Vision</span></div>
+            <h2>Настраиваем под вашу площадку</h2>
+            <div class="grid-2">
+                <div>
+                    <h3 class="accent">Что учитываем</h3>
+                    <ul style="list-style: none; padding-left: 0; margin-top: 15px;">
+                        <li style="margin-bottom: 15px; padding-left: 25px; position: relative;"><span style="position: absolute; left: 0; color: var(--accent);">•</span> Камеры: углы, высота, освещение.</li>
+                        <li style="margin-bottom: 15px; padding-left: 25px; position: relative;"><span style="position: absolute; left: 0; color: var(--accent);">•</span> Объекты: «машина» на элеваторе и в автосалоне — разные задачи.</li>
+                        <li style="margin-bottom: 15px; padding-left: 25px; position: relative;"><span style="position: absolute; left: 0; color: var(--accent);">•</span> Правила: что у вас норма, а что нарушение.</li>
+                        <li style="margin-bottom: 15px; padding-left: 25px; position: relative;"><span style="position: absolute; left: 0; color: var(--accent);">•</span> Условия проверки: ваше реальное видео.</li>
+                    </ul>
+                </div>
+                <div>
+                    <h3 class="accent">Как мы настраиваем</h3>
+                    <ul style="list-style: none; padding-left: 0; margin-top: 15px;">
+                        <li style="margin-bottom: 15px; padding-left: 25px; position: relative;"><span style="position: absolute; left: 0; color: var(--accent);">•</span> Разбираем процессы и составляем чек-лист.</li>
+                        <li style="margin-bottom: 15px; padding-left: 25px; position: relative;"><span style="position: absolute; left: 0; color: var(--accent);">•</span> Дообучаем систему на кадрах ваших камер.</li>
+                        <li style="margin-bottom: 15px; padding-left: 25px; position: relative;"><span style="position: absolute; left: 0; color: var(--accent);">•</span> Задаём зоны в кадре: погрузка, проход.</li>
+                        <li style="margin-bottom: 15px; padding-left: 25px; position: relative;"><span style="position: absolute; left: 0; color: var(--accent);">•</span> Проверяем результаты вручную.</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="slide-number">5 / 13</div>
+        </div>
+
+        <!-- Слайд 6 -->
+        <div class="slide">
+            <div class="logo-text"><div class="logo-icon"><svg viewBox="0 0 24 24"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg></div><span>Vision</span></div>
+            <h2>Сценарии под ваш объект</h2>
+            <div class="grid-2" style="gap: 20px;">
+                <div class="img-placeholder" style="height: 250px;">
+                    <img src="ceh.jpg" alt="Производство">
+                    <span class="img-label">Производство: каски, конвейер, опасные зоны</span>
+                </div>
+                <div class="img-placeholder" style="height: 250px;">
+                    <img src="restoran.jpg" alt="Общепит">
+                    <span class="img-label">Общепит: очередь, загрузка зала</span>
+                </div>
+                <div class="img-placeholder" style="height: 250px;">
+                    <img src="korovnik.jpg" alt="Животноводство">
+                    <span class="img-label">Животноводство: поголовье, перемещения</span>
+                </div>
+                <div class="img-placeholder" style="height: 250px;">
+                    <img src="magazin.jpg" alt="Магазины">
+                    <span class="img-label">Магазины: очереди, кассы, кражи</span>
+                </div>
+            </div>
+            <div class="slide-number">6 / 13</div>
+        </div>
+
+        <!-- Слайд 7 -->
+        <div class="slide">
+            <div class="logo-text"><div class="logo-icon"><svg viewBox="0 0 24 24"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg></div><span>Vision</span></div>
+            <h2>От первой встречи до работающей системы</h2>
+            <div class="grid-2">
+                <div>
+                    <div class="process-step"><div class="process-num">01</div><div><h3>Разбираем предприятие</h3><p>1–2 встречи. Обсуждаем процессы.</p></div></div>
+                    <div class="process-step"><div class="process-num">02</div><div><h3>Согласуем чек-лист</h3><p>1 неделя. Фиксируем, что считать.</p></div></div>
+                    <div class="process-step"><div class="process-num">03</div><div><h3>Готовим данные</h3><p>2–4 недели. Дообучаем на кадрах.</p></div></div>
+                </div>
+                <div>
+                    <div class="process-step"><div class="process-num">04</div><div><h3>Проверяем вручную</h3><p>1–2 недели. Сверяем результаты.</p></div></div>
+                    <div class="process-step"><div class="process-num">05</div><div><h3>Запускаем пилот</h3><p>2 недели. Работа на площадке.</p></div></div>
+                    <div class="process-step"><div class="process-num">06</div><div><h3>Передаём в эксплуатацию</h3><p>Поддержка и доработки.</p></div></div>
+                </div>
+            </div>
+            <p style="margin-top: 30px; text-align: center; font-size: 1.2rem; color: var(--accent);">Пилот обычно 6–10 недель. От вас — один человек + доступ к камерам.</p>
+            <div class="slide-number">7 / 13</div>
+        </div>
+
+        <!-- Слайд 8 -->
+        <div class="slide">
+            <div class="logo-text"><div class="logo-icon"><svg viewBox="0 0 24 24"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg></div><span>Vision</span></div>
+            <div style="text-align: center; max-width: 800px; margin: 0 auto;">
+                <h2>Начинаем с пилота — без цен «на глаз»</h2>
+                <p style="font-size: 1.3rem; margin-bottom: 30px;">Стоимость зависит от задачи. Мы не называем цену до обследования.</p>
+                <div class="grid-2" style="text-align: left;">
+                    <div class="card"><h3>Бесплатный разбор</h3><p>Первичный разбор площадки и 3–5 сценариев.</p></div>
+                    <div class="card"><h3>Замер точности</h3><p>Тестирование и замер на ваших данных.</p></div>
+                </div>
+                <p style="margin-top: 30px; font-size: 1.2rem;">Решение о масштабировании — <span class="accent">после сверки цифр с фактом.</span></p>
+            </div>
+            <div class="slide-number">8 / 13</div>
+        </div>
+
+        <!-- Слайд 9 -->
+        <div class="slide">
+            <div class="logo-text"><div class="logo-icon"><svg viewBox="0 0 24 24"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg></div><span>Vision</span></div>
+            <h2>Управление по фактам, а не по ощущениям</h2>
+            <div class="grid-3">
+                <div class="card"><h3>Меньше ручного контроля</h3><p>Система обрабатывает весь поток.</p></div>
+                <div class="card"><h3>Прозрачные процессы</h3><p>Устные отчёты становятся цифрами.</p></div>
+                <div class="card"><h3>Факты в спорах</h3><p>События с отметкой времени.</p></div>
+            </div>
+            <div class="img-placeholder" style="margin-top: 30px; height: 250px;">
+                <img src="grafik.jpg" alt="Оператор с графиками">
+                <span class="img-label">Данные и сигналы в реальном времени</span>
+            </div>
+            <div class="slide-number">9 / 13</div>
+        </div>
+
+        <!-- Слайд 10 -->
+        <div class="slide">
+            <div class="logo-text"><div class="logo-icon"><svg viewBox="0 0 24 24"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg></div><span>Vision</span></div>
+            <h2>Что важно знать до запуска</h2>
+            <div class="grid-2" style="gap: 20px;">
+                <div class="card"><h3>Камеры придётся менять?</h3><p>Нет, работаем с существующими.</p></div>
+                <div class="card"><h3>Что, если система ошибается?</h3><p>Замеряем точность на ваших данных.</p></div>
+                <div class="card"><h3>Это законно?</h3><p>Да, помогаем выстроить правовую модель.</p></div>
+                <div class="card"><h3>Плохой интернет?</h3><p>Обработка локальная, наружу — цифры.</p></div>
+                <div class="card"><h3>Сроки внедрения?</h3><p>Пилот 6–10 недель.</p></div>
+                <div class="card"><h3>Что от команды?</h3><p>Один человек + доступ к камерам.</p></div>
+            </div>
+            <div class="slide-number">10 / 13</div>
+        </div>
+
+        <!-- Слайд 11 -->
+        <div class="slide">
+            <div class="logo-text"><div class="logo-icon"><svg viewBox="0 0 24 24"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg></div><span>Vision</span></div>
+            <h2>Кому подходит</h2>
+            <div class="grid-3" style="grid-template-columns: repeat(3, 1fr); gap: 15px;">
+                <div class="card" style="text-align: center; padding: 20px;"><h3 style="font-size: 1rem;">Заводы и цеха</h3></div>
+                <div class="card" style="text-align: center; padding: 20px;"><h3 style="font-size: 1rem;">Элеваторы и агро</h3></div>
+                <div class="card" style="text-align: center; padding: 20px;"><h3 style="font-size: 1rem;">Фермы</h3></div>
+                <div class="card" style="text-align: center; padding: 20px;"><h3 style="font-size: 1rem;">Склады</h3></div>
+                <div class="card" style="text-align: center; padding: 20px;"><h3 style="font-size: 1rem;">Стройплощадки</h3></div>
+                <div class="card" style="text-align: center; padding: 20px;"><h3 style="font-size: 1rem;">Автосалоны</h3></div>
+                <div class="card" style="text-align: center; padding: 20px;"><h3 style="font-size: 1rem;">Управляющие компании</h3></div>
+                <div class="card" style="text-align: center; padding: 20px;"><h3 style="font-size: 1rem;">Магазины</h3></div>
+                <div class="card" style="text-align: center; padding: 20px;"><h3 style="font-size: 1rem;">Кафе и рестораны</h3></div>
+            </div>
+            <div class="slide-number">11 / 13</div>
+        </div>
+
+        <!-- Слайд 12 -->
+        <div class="slide">
+            <div class="logo-text"><div class="logo-icon"><svg viewBox="0 0 24 24"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg></div><span>Vision</span></div>
+            <div style="text-align: center; max-width: 800px; margin: 0 auto;">
+                <h2>Расскажите о площадке — предложим сценарии</h2>
+                <p style="font-size: 1.3rem; margin-bottom: 30px;">Первичный разбор — бесплатно. Предложим 3–5 сценариев.</p>
+                <div class="contact-box">
+                    <h3>Иван Ковтун</h3>
+                    <p>Телефон: <span class="accent">8-932-257-3288</span></p>
+                    <p>E-mail: <span class="accent">1nutwok@mail.ru</span></p>
+                    <p>Сайт: <span class="accent">veyzor.ru</span></p>
+                </div>
+            </div>
+            <div class="slide-number">12 / 13</div>
+        </div>
+
+        <!-- Слайд 13 -->
+        <div class="slide" style="justify-content: center; align-items: center; text-align: center;">
+            <div class="logo-big" style="justify-content: center; margin-bottom: 20px;">
+                <div class="logo-icon"><svg viewBox="0 0 24 24"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg></div>
+                <span>Veyzor</span>
+            </div>
+            <h2 style="color: var(--text-main); margin-bottom: 10px;">Камеры у вас уже есть.</h2>
+            <h2 style="color: var(--accent);">Мы превращаем видео в учёт.</h2>
+            <p style="margin-top: 40px; font-size: 1.2rem;">1nutwok@mail.ru · 8-932-257-3288 · veyzor.ru</p>
+        </div>
+    </div>
+
+    <script>
+        let currentSlide = 0;
+        const slides = document.querySelectorAll('.slide');
+        const slider = document.getElementById('slider');
+        const totalSlides = slides.length;
+
+        function moveSlide(direction) {
+            currentSlide += direction;
+            if (currentSlide < 0) currentSlide = 0;
+            if (currentSlide >= totalSlides) currentSlide = totalSlides - 1;
+            updateSlider();
+        }
+
+        function updateSlider() {
+            slider.style.transform = `translateX(-${currentSlide * 100}vw)`;
+        }
+
+        document.addEventListener('keydown', function(event) {
+            if (event.key === 'ArrowRight' || event.key === ' ') { moveSlide(1); }
+            else if (event.key === 'ArrowLeft') { moveSlide(-1); }
+        });
+
+        document.querySelector('.slide-container').addEventListener('click', function(e) {
+            if(e.target.closest('.nav-btn')) return;
+            if(e.clientX > window.innerWidth / 2) moveSlide(1);
+            else moveSlide(-1);
+        });
+    </script>
+</body>
+</html>
